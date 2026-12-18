@@ -1,0 +1,40 @@
+name: Release APK
+
+# Publishes a stable APK as a GitHub Release.
+#  - Push a tag such as v2.0.0, or
+#  - Actions > Release APK > Run workflow, and type a tag such as v2.0.0 (works from a phone browser).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, for example v2.0.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test and build
+        run: bash gradlew testDebugUnitTest assembleRelease -PappVersionCode=$(date -u +%s) -PappVersionName=${TAG#v} --stacktrace
+      - name: Publish release
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "MIRROR-${TAG}.apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "MIRROR-${TAG}.apk" --clobber
+          else
+            gh release create "$TAG" "MIRROR-${TAG}.apk" --target "$GITHUB_SHA" --title "MIRROR ${TAG}" --generate-notes
+          fi

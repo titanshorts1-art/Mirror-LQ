@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="mirror_bg">#0B0B0C</color>
+    <style name="Theme.Mirror" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/mirror_bg</item>
+        <item name="android:statusBarColor">@color/mirror_bg</item>
+        <item name="android:navigationBarColor">@color/mirror_bg</item>
+        <item name="android:colorAccent">#FFFFFF</item>
+    </style>
+</resources>

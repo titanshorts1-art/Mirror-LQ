@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0B0C">
+<title>MIRROR Trial</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#0B0B0C;--panel:#131315;--line:#2C2C30;--text:#F2F2F2;--dim:#93939A;--warn:#E0B25C}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,Roboto,sans-serif;color-scheme:dark}
+#app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{background:none;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer}
+button.main{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:600}
+button.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+button:disabled{opacity:.35;cursor:default}
+button.small{min-height:36px;padding:4px 12px;font-size:13px;color:var(--dim)}
+input,textarea,select{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-height:44px}
+textarea{resize:none}
+:focus-visible{outline:2px solid var(--text);outline-offset:1px}
+header{display:flex;align-items:center;gap:10px;padding:12px 0}
+header h1{font-size:20px;font-weight:500;flex:1}
+.brand{font-size:22px;font-weight:300;letter-spacing:8px;padding-top:24px}
+.home{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:14px;align-content:center}
+.tile{aspect-ratio:1;border-radius:22px;background:var(--panel);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;padding:16px}
+.tile svg{width:30px;height:30px;fill:none;stroke:var(--text);stroke-width:1.6}
+.tile b{display:block;font-weight:500;font-size:16px}
+.tile span{color:var(--dim);font-size:12px}
+.foot{padding:12px 0 16px;text-align:center}
+.row{display:flex;gap:8px;align-items:center}
+.row>.grow{flex:1;min-width:0}
+.tabs{display:flex;gap:8px}.tabs button{flex:1;font-size:13px;padding:8px 4px}
+.stack{display:flex;flex-direction:column;gap:10px}
+.list{flex:1;display:flex;flex-direction:column;gap:8px;padding:12px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.card p{white-space:pre-wrap;overflow-wrap:anywhere}
+.card .row{justify-content:flex-end;margin-top:8px}
+.card.off p{color:var(--dim)}
+.dim{color:var(--dim);font-size:13px}.warn{color:var(--warn);font-size:13px}
+.bar{position:sticky;bottom:0;background:var(--bg);padding:10px 0 12px;border-top:1px solid var(--line)}
+.bar input[type=time]{width:118px}
+#toast{position:fixed;left:16px;right:16px;top:calc(124px + env(safe-area-inset-top));max-width:488px;margin:auto;background:#222226;border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 14px;display:none;align-items:center;gap:10px;z-index:3}
+#toast span{flex:1}
+#banner{position:fixed;top:calc(8px + env(safe-area-inset-top));left:12px;right:12px;max-width:496px;margin:auto;background:#1c1c20;border:1px solid #666;border-radius:16px;padding:12px 14px;display:none;z-index:4;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+#banner b{display:block;font-size:13px;color:var(--dim);margin-bottom:4px;font-weight:500}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:flex-start;justify-content:center;padding:24px 16px;overflow:auto;z-index:2}
+#sheet>div{width:100%;max-width:488px;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:16px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="sheet" role="dialog" aria-modal="true"><div></div></div>
+<div id="toast" role="status"></div>
+<div id="banner" role="alert"></div>
+<script>
+(function(){
+"use strict";
+var KEY="mirrorDiscipline.v1";
+var CATS=[["food","Food & Ordering"],["distraction","Distractions"],["search","Search & AI"]];
+var PERIODS=[["year","Year"],["month","Month"],["week","Week"],["day","Day"]];
+var SEED=[
+["distraction","You opened this without a plan. What exactly are you here to do? If you don't know, close it and make that decision first."],
+["distraction","You keep saying your time matters. Does this decision reflect that, or are you just running on autopilot?"],
+["distraction","Another scroll won't make the decision you've been avoiding. Go do the thing you already know needs doing."],
+["distraction","Stop handing your attention away without even negotiating. You decide what gets your time."],
+["distraction","You don't need another video telling you what to do. You need to decide what you're doing next."],
+["search","Are you researching to move forward, or researching to avoid moving forward? Be honest about the difference."],
+["search","Stop collecting answers. Take the next step with what you already know."],
+["search","Another search is not automatically progress. What is the actual outcome you're trying to reach?"],
+["food","Before you order: is this a deliberate choice, or did the app make the decision for you? Pause and choose."],
+["food","Your money, your time and your health deserve thoughtful decisions. Don't let convenience decide everything for you."]];
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function fresh(){return{version:1,messages:SEED.map(function(m){return{id:uid(),cat:m[0],text:m[1],on:true}}),food:[],sessions:[],goals:[],last:{}}}
+function valid(d){
+  function list(a,check){return Array.isArray(a)&&a.every(function(x){return x&&typeof x.id==="string"&&typeof x.text==="string"&&check(x)})}
+  function entry(x){return /^\d{4}-\d\d-\d\d$/.test(x.day)&&/^\d\d:\d\d$/.test(x.time)}
+  return !!d&&d.version===1&&list(d.messages,function(x){return typeof x.cat==="string"})&&list(d.food,entry)&&list(d.sessions,entry)&&list(d.goals,function(x){return typeof x.period==="string"})&&!!d.last
+}
+
+/* If saved data cannot be read, it is never overwritten. */
+var problem="",locked=false,data;
+try{
+  var raw=localStorage.getItem(KEY);
+  if(raw===null){data=fresh();localStorage.setItem(KEY,JSON.stringify(data))}
+  else{var parsed=JSON.parse(raw);if(!valid(parsed))throw new Error("bad data");data=parsed}
+}catch(e){data=fresh();locked=true;problem="Storage could not be read. Nothing you enter now will be saved. Close and reopen the app."}
+function save(){
+  if(locked)return false;
+  try{localStorage.setItem(KEY,JSON.stringify(data));problem="";return true}
+  catch(e){problem="Could not save. Your latest change will be lost when the app closes.";return false}
+}
+
+function h(tag,props){
+  var el=document.createElement(tag),i,k;
+  for(k in props||{}){
+    if(k.slice(0,2)==="on")el.addEventListener(k.slice(2),props[k]);
+    else if(k in el&&k!=="list")el[k]=props[k];else el.setAttribute(k,props[k]);
+  }
+  for(i=2;i<arguments.length;i++)[].concat(arguments[i]).forEach(function(c){if(c!==null&&c!==false&&c!==undefined)el.append(c)});
+  return el;
+}
+function btn(label,fn,cls,extra){var p={type:"button",onclick:fn,className:cls||""};for(var k in extra||{})p[k]=extra[k];return h("button",p,label)}
+function pad(n){return String(n).padStart(2,"0")}
+function dayKey(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function today(){return dayKey(new Date())}
+function nowTime(){var d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes())}
+function toDate(k){var p=k.split("-");return new Date(+p[0],p[1]-1,+p[2],12)}
+function shift(k,n){var d=toDate(k);d.setDate(d.getDate()+n);return dayKey(d)}
+function nice(k){return toDate(k).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric"})}
+function dur(m){return m<60?m+" min":(m%60?Math.floor(m/60)+" h "+m%60+" min":m/60+" h")}
+
+var app=document.getElementById("app"),sheet=document.getElementById("sheet"),toastEl=document.getElementById("toast"),toastTimer;
+function toast(text,undo){
+  clearTimeout(toastTimer);toastEl.replaceChildren(h("span",{},text));
+  if(undo)toastEl.append(btn("Undo",function(){toastEl.style.display="none";undo()}));
+  toastEl.style.display="flex";toastTimer=setTimeout(function(){toastEl.style.display="none"},undo?6000:2500);
+}
+function openSheet(title){
+  var box=sheet.firstElementChild;box.className="stack";box.replaceChildren(h("h2",{style:"font-size:18px;font-weight:500"},title));
+  sheet.style.display="flex";return box;
+}
+function closeSheet(){sheet.style.display="none"}
+function remove(listName,item){
+  var i=data[listName].indexOf(item);data[listName].splice(i,1);save();render();
+  toast("Deleted",function(){data[listName].splice(i,0,item);save();render()});
+}
+function copy(text){
+  function manual(){
+    var box=openSheet("Copy this text"),t=h("textarea",{rows:12,value:text,readOnly:true});
+    box.append(h("p",{className:"dim"},"Press and hold the text, choose Select all, then Copy."),t,btn("Close",closeSheet,"main"));t.select();
+  }
+  function fallback(){
+    var t=h("textarea",{value:text,readOnly:true,style:"position:fixed;opacity:0"});document.body.append(t);t.select();
+    var ok=false;try{ok=document.execCommand("copy")}catch(e){}t.remove();
+    if(ok)toast("Copied");else manual();
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(function(){toast("Copied")},fallback);else fallback();
+}
+
+/* Navigation uses the URL hash, so the phone's Back button works where the wrapper supports it. */
+function go(r){location.hash=r}
+function route(){return location.hash.slice(1)||"home"}
+window.addEventListener("hashchange",function(){closeSheet();render();window.scrollTo(0,0)});
+function header(title,action){
+  return h("header",{},btn("←",function(){go("home")},"",{ariaLabel:"Back to home"}),h("h1",{},title),action||null);
+}
+function tabs(list,selected,pick){return h("div",{className:"tabs"},list.map(function(x){return btn(x[1],function(){pick(x[0]);render()},x[0]===selected?"on":"")}))}
+
+var ICONS={n:"M6 16V10a6 6 0 0 1 12 0v6l2 2H4zM10 21h4",f:"M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z",s:"M4 6h16v14H4zM4 10h16M9 3v5M15 3v5",g:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6"};
+function tile(r,title,sub,icon){
+  var ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),path=document.createElementNS(ns,"path");
+  svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");path.setAttribute("d",ICONS[icon]);svg.append(path);
+  return btn([svg,h("div",{},h("b",{},title),h("span",{},sub))],function(){go(r)},"tile");
+}
+function home(){
+  app.append(h("div",{className:"brand"},"MIRROR"),h("div",{className:"home"},
+    tile("notifications","Notifications","Your messages","n"),tile("food","Health & Diet","What you ate","f"),
+    tile("sessions","Daily Sessions","What you did","s"),tile("goals","Goals","What you want","g")),
+    h("div",{className:"foot"},btn("Reminder preview",function(){go("simulator")},"small"),h("span",{}," "),btn("Backup & restore",function(){go("backup")},"small")));
+}
+
+var cat="food",shown=null;
+function messageSheet(m){
+  var box=openSheet(m?"Edit message":"New message");
+  var text=h("textarea",{rows:5,value:m?m.text:"",placeholder:"Say it the way you need to hear it"});
+  var select=h("select",{ariaLabel:"Category"},CATS.map(function(c){return h("option",{value:c[0]},c[1])}));
+  select.value=m?m.cat:cat;
+  box.append(text,select,h("div",{className:"row"},btn("Cancel",closeSheet,"grow"),btn("Save",function(){
+    var v=text.value.trim();if(!v){text.focus();return}
+    if(m){m.text=v;m.cat=select.value}else data.messages.unshift({id:uid(),cat:select.value,text:v,on:true});
+    cat=select.value;save();closeSheet();render();
+  },"main grow")));
+  text.focus();
+}
+function pickMessage(){
+  var on=data.messages.filter(function(m){return m.cat===cat&&m.on});
+  if(!on.length){toast("No enabled messages in this category");return}
+  var others=on.filter(function(m){return m.id!==data.last[cat]}),pool=others.length?others:on;
+  var m=pool[Math.floor(Math.random()*pool.length)];data.last[cat]=m.id;save();shown={cat:cat,id:m.id};render();
+}
+function notifications(){
+  var list=data.messages.filter(function(m){return m.cat===cat});
+  var current=shown&&shown.cat===cat&&list.find(function(m){return m.id===shown.id&&m.on});
+  app.append(header("Notifications"),h("div",{className:"stack"},
+    h("p",{className:"warn"},"This web version cannot send automatic reminders when you open or use other apps. Use “Show me a message” when you want a check."),
+    btn("+  Add Message",function(){messageSheet()},"main"),
+    tabs(CATS,cat,function(v){cat=v}),
+    btn("Show me a message",pickMessage),
+    btn("Preview reminder settings",function(){go("simulator")}),
+    current?h("div",{className:"card",style:"border-color:var(--text)"},h("p",{style:"font-size:18px"},current.text)):null,
+    h("p",{className:"dim"},list.length+" saved · "+list.filter(function(m){return m.on}).length+" enabled")),
+    h("div",{className:"list"},list.length?list.map(function(m){
+      return h("div",{className:"card"+(m.on?"":" off")},h("p",{},m.text),h("div",{className:"row"},
+        btn(m.on?"Enabled ✓":"Disabled",function(){m.on=!m.on;save();render()},"small",{ariaPressed:String(m.on)}),
+        h("span",{className:"grow"}),btn("Edit",function(){messageSheet(m)},"small"),btn("Delete",function(){remove("messages",m)},"small")));
+    }):h("p",{className:"dim"},"No messages yet.")));
+}
+
+/* null means "today" / "now". Drafts are kept while moving between sections. */
+var logs={food:{day:null,time:null,text:"",mins:""},sessions:{day:null,time:null,text:"",mins:""}};
+function entrySheet(name,e){
+  var box=openSheet("Edit entry"),text=h("textarea",{rows:4,value:e.text,ariaLabel:"Description"}),time=h("input",{type:"time",value:e.time,ariaLabel:"Time"});
+  var mins=name==="sessions"?h("input",{type:"number",min:"1",inputMode:"numeric",value:e.mins||"",placeholder:"Minutes (optional)"}):null;
+  box.append(text,time);if(mins)box.append(mins);
+  box.append(h("div",{className:"row"},btn("Cancel",closeSheet,"grow"),btn("Save",function(){
+    if(!text.value.trim())return;
+    e.text=text.value.trim();e.time=time.value||e.time;if(mins)e.mins=Math.max(0,parseInt(mins.value,10)||0);
+    save();closeSheet();render();
+  },"main grow")));
+}
+function dayLog(name,title,copyTitle,placeholder){
+  var s=logs[name],day=s.day||today(),isToday=day===today(),timed=name==="sessions";
+  var list=data[name].filter(function(e){return e.day===day}).sort(function(a,b){return a.time.localeCompare(b.time)});
+  function copyDay(){
+    copy(copyTitle+" — "+nice(day)+"\n"+list.map(function(e){return"\n"+e.time+(e.mins?" ("+dur(e.mins)+")":"")+" — "+e.text.replace(/\n/g,"\n    ")}).join(""));
+  }
+  var add=btn("Add",function(){
+    var v=s.text.trim();if(!v)return;
+    data[name].push({id:uid(),day:day,time:s.time||nowTime(),text:v,mins:Math.max(0,parseInt(s.mins,10)||0)});
+    s.text="";s.mins="";s.time=null;save();render();
+  },"main",{disabled:!s.text.trim()});
+  var text=h("textarea",{rows:2,value:s.text,placeholder:placeholder,ariaLabel:placeholder,oninput:function(){s.text=text.value;add.disabled=!s.text.trim()}});
+  var time=h("input",{type:"time",value:s.time||nowTime(),ariaLabel:timed?"Start time":"Time",oninput:function(){s.time=time.value||null}});
+  if(!s.time)time.dataset.now="1";
+  time.addEventListener("input",function(){delete time.dataset.now});
+  var mins=timed?h("input",{type:"number",min:"1",inputMode:"numeric",className:"grow",value:s.mins,placeholder:"Mins (optional)",ariaLabel:"Duration in minutes",oninput:function(){s.mins=mins.value}}):h("span",{className:"grow"});
+  app.append(header(title,btn("Copy day",copyDay,"",{disabled:!list.length})),
+    h("div",{className:"row"},btn("‹",function(){s.day=shift(day,-1);render()},"",{ariaLabel:"Previous day"}),
+      btn((isToday?"Today · ":"")+nice(day),function(){s.day=null;render()},"grow small"),
+      btn("›",function(){var n=shift(day,1);s.day=n>=today()?null:n;render()},"",{ariaLabel:"Next day",disabled:day>=today()})),
+    h("div",{className:"list"},list.length?list.map(function(e){
+      return h("div",{className:"card"},h("div",{className:"dim"},e.time+(e.mins?" · "+dur(e.mins):"")),h("p",{},e.text),
+        h("div",{className:"row"},btn("Edit",function(){entrySheet(name,e)},"small"),btn("Delete",function(){remove(name,e)},"small")));
+    }):h("p",{className:"dim"},"Nothing recorded for this day.")),
+    h("div",{className:"bar stack"},text,h("div",{className:"row"},time,mins,add)));
+}
+
+var period="day",goalDrafts={year:"",month:"",week:"",day:""};
+function goals(){
+  var list=data.goals.filter(function(g){return g.period===period});
+  var add=btn("Add",function(){
+    var v=goalDrafts[period].trim();if(!v)return;
+    data.goals.push({id:uid(),period:period,text:v});goalDrafts[period]="";save();render();
+  },"main",{disabled:!goalDrafts[period].trim()});
+  var text=h("textarea",{rows:2,value:goalDrafts[period],placeholder:"New goal",ariaLabel:"New goal",className:"grow",oninput:function(){goalDrafts[period]=text.value;add.disabled=!text.value.trim()}});
+  app.append(header("Goals"),tabs(PERIODS,period,function(v){period=v}),
+    h("div",{className:"list"},list.length?list.map(function(g){
+      return h("div",{className:"card"},h("p",{},g.text),h("div",{className:"row"},btn("Edit",function(){
+        var box=openSheet("Edit goal"),t=h("textarea",{rows:4,value:g.text,ariaLabel:"Goal"});
+        box.append(t,h("div",{className:"row"},btn("Cancel",closeSheet,"grow"),btn("Save",function(){if(!t.value.trim())return;g.text=t.value.trim();save();closeSheet();render()},"main grow")));
+      },"small"),btn("Delete",function(){remove("goals",g)},"small")));
+    }):h("p",{className:"dim"},"No goals here yet.")),
+    h("div",{className:"bar row"},text,add));
+}
+
+function backup(){
+  var input=h("textarea",{rows:6,placeholder:"Paste backup text here",ariaLabel:"Backup text"});
+  app.append(header("Backup & restore"),h("div",{className:"stack"},
+    h("p",{className:"dim"},"Your data is stored only in this browser on this device, for this web address. Clearing browser or site data, or removing the app, can delete everything. Copy a backup regularly and paste it somewhere safe."),
+    btn("Copy full backup",function(){copy(JSON.stringify(data))},"main"),
+    h("p",{className:"dim",style:"margin-top:14px"},"Restoring replaces everything now in the app."),input,
+    btn("Restore from pasted text",function(){
+      var next;try{next=JSON.parse(input.value)}catch(e){}
+      if(!valid(next)){toast("That is not a complete MIRROR backup. Nothing changed.");return}
+      var old=data;data=next;save();go("home");toast("Backup restored",function(){data=old;save();render()});
+    })));
+}
+
+
+/* ---------- Reminder preview: a simulation of how the Android reminders behave ---------- */
+var TKEY="mirrorDiscipline.trial.v1";
+var APPS=[["Blinkit","food"],["Swiggy","food"],["Zomato","food"],["Domino's","food"],["Instagram","distraction"],["YouTube","distraction"],["Play Store","distraction"],["Google","search"],["Chrome","search"],["ChatGPT","search"],["Gemini","search"],["Claude","search"],["Google Lens","search"]];
+function trialDefaults(){return{master:true,speed:5,cats:{
+  food:{on:true,trig:"OPEN",thr:0,rep:false,int:5,max:3,cd:2},
+  distraction:{on:true,trig:"DURATION",thr:10,rep:false,int:5,max:3,cd:5},
+  search:{on:true,trig:"DURATION",thr:15,rep:false,int:5,max:3,cd:5}},
+  apps:APPS.map(function(a){return{label:a[0],cat:a[1],on:true}})}}
+var trial;
+try{trial=JSON.parse(localStorage.getItem(TKEY));if(!trial||!trial.cats||!trial.apps)throw 0}catch(e){trial=trialDefaults()}
+function tsave(){try{localStorage.setItem(TKEY,JSON.stringify(trial))}catch(e){}}
+var sim={clock:0,visit:null,last:{},log:[],timer:null,lastMsg:{},cat:"distraction",bannerTimer:null};
+function mm(m){var w=Math.floor(m);return w+" min "+pad(Math.floor((m-w)*60))+" s"}
+function showBanner(title,text){
+  var b=document.getElementById("banner");b.replaceChildren(h("b",{},title),h("div",{},text));b.style.display="block";
+  b.onclick=function(){b.style.display="none"};clearTimeout(sim.bannerTimer);sim.bannerTimer=setTimeout(function(){b.style.display="none"},9000);
+}
+function simFire(a){
+  var on=data.messages.filter(function(m){return m.cat===a.cat&&m.on});
+  if(!on.length){sim.log.unshift(mm(sim.clock)+" · "+a.label+" · nothing sent (no enabled messages in this category)");return}
+  var others=on.filter(function(m){return m.id!==sim.lastMsg[a.cat]}),pool=others.length?others:on;
+  var m=pool[Math.floor(Math.random()*pool.length)];sim.lastMsg[a.cat]=m.id;
+  showBanner("MIRROR · "+a.label,m.text);sim.log.unshift(mm(sim.clock)+" · "+a.label+" · "+m.text);
+}
+function simCheck(){
+  var v=sim.visit;if(!v)return false;var a=v.app,c=trial.cats[a.cat],openDue=false;
+  if(c.trig==="OPEN"&&!v.openDone){v.openDone=true;openDue=true}
+  if(!trial.master||!c.on||!a.on)return false;
+  if(v.sent>=(c.rep?Math.max(1,c.max):1))return false;
+  var l=sim.last[a.label];if(l!==undefined&&sim.clock-l<c.cd)return false;
+  var rdue=c.rep&&v.used-v.usedAt>=c.int;
+  var due=c.trig==="OPEN"?(openDue||rdue):(v.sent===0?v.used>=c.thr:rdue);
+  if(!due)return false;
+  v.sent++;v.usedAt=v.used;sim.last[a.label]=sim.clock;simFire(a);return true;
+}
+function simStatus(){
+  var el=document.getElementById("simstatus");if(!el)return;
+  el.textContent=sim.visit?"Using "+sim.visit.app.label+" for "+mm(sim.visit.used)+" · "+sim.visit.sent+" sent this visit":"Not in a watched app · clock "+mm(sim.clock);
+}
+function simTick(){
+  var dt=trial.speed*0.25;sim.clock+=dt;if(sim.visit)sim.visit.used+=dt;
+  if(simCheck())render();else simStatus();
+}
+function simOpen(a){sim.visit={app:a,used:0,sent:0,usedAt:0,openDone:false};if(!sim.timer)sim.timer=setInterval(simTick,250);if(simCheck())render();else render()}
+function simLeave(){sim.visit=null;render()}
+function stepper(label,obj,key,min,max,unit){
+  function set(n){obj[key]=Math.max(min,Math.min(max,n));tsave();render()}
+  return h("div",{className:"row"},h("span",{className:"grow"},label),btn("−",function(){set(obj[key]-1)},"",{ariaLabel:"Decrease "+label,disabled:obj[key]<=min}),
+    h("span",{style:"min-width:70px;text-align:center"},obj[key]+" "+unit),btn("+",function(){set(obj[key]+1)},"",{ariaLabel:"Increase "+label,disabled:obj[key]>=max}));
+}
+function simulator(){
+  if(!sim.timer)sim.timer=setInterval(simTick,250);
+  var c=trial.cats[sim.cat],name=CATS.filter(function(x){return x[0]===sim.cat})[0][1];
+  var mine=trial.apps.filter(function(a){return a.cat===sim.cat});
+  function flag(label,on,fn){return btn(label+(on?": ON":": OFF"),fn,on?"on":"",{ariaPressed:String(on)})}
+  app.append(header("Reminder preview"),h("div",{className:"stack"},
+    h("p",{className:"warn"},"This is a simulation to try the experience. It does not watch your real apps. Real detection exists only in the Android version."),
+    flag("All reminders",trial.master,function(){trial.master=!trial.master;tsave();render()}),
+    tabs(CATS,sim.cat,function(v){sim.cat=v}),
+    h("div",{className:"card stack"},
+      flag(name,c.on,function(){c.on=!c.on;tsave();render()}),
+      h("p",{className:"dim"},c.trig==="OPEN"?"Trigger: when you open the app":"Trigger: after the usage time below"),
+      c.trig==="DURATION"?stepper("Notify after",c,"thr",1,240,"min"):null,
+      flag("Repeat reminders",c.rep,function(){c.rep=!c.rep;tsave();render()}),
+      c.rep?stepper("Repeat every",c,"int",1,120,"min"):null,
+      c.rep?stepper("Stop after",c,"max",2,20,"total"):null,
+      stepper("Cooldown",c,"cd",0,240,"min")),
+    h("div",{className:"card stack"},h("b",{},"Apps in "+name),mine.map(function(a){
+      return h("div",{className:"row"},h("span",{className:"grow"},a.label),
+        btn(a.on?"On":"Off",function(){a.on=!a.on;tsave();render()},a.on?"small on":"small",{ariaLabel:a.label+" switch"}),
+        btn("Open "+a.label,function(){simOpen(a)},"small"));
+    })),
+    h("div",{className:"card stack"},h("b",{},"Pretend time"),
+      h("div",{className:"tabs"},[1,5,20].map(function(n){return btn(n+" min/sec",function(){trial.speed=n;tsave();render()},trial.speed===n?"on":"")})),
+      h("p",{id:"simstatus",className:"dim"}),
+      h("div",{className:"row"},btn("Leave app",simLeave,"grow",{disabled:!sim.visit}),
+        btn("Reset",function(){sim.clock=0;sim.visit=null;sim.last={};sim.log=[];render()},"grow"))),
+    h("div",{className:"card stack"},h("b",{},"What was sent"),
+      sim.log.length?sim.log.map(function(t){return h("p",{className:"dim"},t)}):h("p",{className:"dim"},"Nothing yet. Tap an Open button above."))));
+  simStatus();
+}
+
+function render(){
+  app.replaceChildren();
+  var r=route();
+  if(r!=="simulator"&&sim.timer){clearInterval(sim.timer);sim.timer=null}
+  if(r==="notifications")notifications();
+  else if(r==="food")dayLog("food","Health & Diet","Food log","What did you eat?");
+  else if(r==="sessions")dayLog("sessions","Daily Sessions","Daily sessions","What did you actually do?");
+  else if(r==="goals")goals();
+  else if(r==="backup")backup();
+  else if(r==="simulator")simulator();
+  else home();
+  if(problem)app.prepend(h("p",{className:"warn",style:"padding-top:8px"},problem));
+}
+/* Keeps an untouched time field on the current time. */
+setInterval(function(){var t=document.querySelector("input[data-now]");if(t&&document.activeElement!==t)t.value=nowTime()},5000);
+render();
+/* Offline use and home-screen install. Only works over https (or localhost), not from a local file. */
+if("serviceWorker" in navigator&&location.protocol!=="file:"){navigator.serviceWorker.register("sw.js").catch(function(){})}
+/* Asks the browser not to clear saved data when space runs low. The browser may refuse. */
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
+})();
+</script>
+</body>
+</html>
