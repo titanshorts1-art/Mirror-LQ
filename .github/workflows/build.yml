@@ -1,0 +1,44 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["MIRROR/legacy/**", "**/*.md"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: MIRROR
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-root-directory: MIRROR
+      - name: Test and build
+        run: bash gradlew testDebugUnitTest assembleDebug -PappVersionCode=$(date -u +%s) -PappVersionName=2.0-${GITHUB_SHA::7}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MIRROR-debug-apk
+          path: MIRROR/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Keep test reports if something failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: MIRROR/app/build/reports/tests
+          if-no-files-found: ignore
+      - name: Keep the Room schema so it can be committed
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-schema
+          path: MIRROR/app/schemas
+          if-no-files-found: ignore
